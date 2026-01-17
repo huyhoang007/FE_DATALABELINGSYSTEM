@@ -9,7 +9,7 @@ import { cn } from "../../utils/cn";
 
 export function Table({ children, className }) {
     return (
-        <div className={cn("w-full overflow-auto", className)}>
+        <div className={cn("w-full overflow-auto rounded-md border border-dark-border-base bg-dark-bg-canvas", className)}>
             <table className="w-full caption-bottom text-sm text-left">
                 {children}
             </table>
@@ -19,7 +19,7 @@ export function Table({ children, className }) {
 
 export function TableHeader({ children }) {
     return (
-        <thead className="border-b border-border bg-muted/50">
+        <thead className="bg-dark-surface-panel border-b border-dark-border-base">
             {children}
         </thead>
     );
@@ -27,7 +27,7 @@ export function TableHeader({ children }) {
 
 export function TableBody({ children }) {
     return (
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-dark-border-base/50">
             {children}
         </tbody>
     );
@@ -37,8 +37,8 @@ export function TableRow({ children, className, onClick }) {
     return (
         <tr
             className={cn(
-                "transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
-                onClick && "cursor-pointer active:scale-[0.99]",
+                "transition-colors hover:bg-dark-surface-panel/50 group", // subtle hover
+                onClick && "cursor-pointer",
                 className
             )}
             onClick={onClick}
@@ -51,7 +51,7 @@ export function TableRow({ children, className, onClick }) {
 export function TableHead({ children, className }) {
     return (
         <th className={cn(
-            "h-10 px-4 text-left align-middle font-semibold text-[10px] uppercase tracking-wider text-muted-foreground select-none",
+            "h-10 px-4 text-left align-middle font-extrabold text-micro uppercase tracking-wide text-dark-text-secondary select-none",
             className
         )}>
             {children}
@@ -62,7 +62,9 @@ export function TableHead({ children, className }) {
 export function TableCell({ children, className }) {
     return (
         <td className={cn(
-            "px-4 py-3 align-middle text-sm text-foreground",
+            "p-4 align-middle text-body text-dark-text-primary", // Padding might need adjustment for "dense"
+            // design system says "dense: true". Let's reduce padding.
+            "px-4 py-2", // Overriding to denser padding
             className
         )}>
             {children}

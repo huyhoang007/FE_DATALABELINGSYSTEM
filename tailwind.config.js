@@ -26,51 +26,14 @@ export default {
                     primary: '#135bec',
                 },
 
-                // 2. Semantic Token System (Shadcn-compatible naming)
-                // 2. Semantic Token System (Shadcn-compatible naming)
-                background: "hsl(var(--background) / <alpha-value>)",
-                foreground: "hsl(var(--foreground) / <alpha-value>)",
-
-                card: {
-                    DEFAULT: "hsl(var(--card) / <alpha-value>)",
-                    foreground: "hsl(var(--card-foreground) / <alpha-value>)",
-                },
-                popover: {
-                    DEFAULT: "hsl(var(--popover) / <alpha-value>)",
-                    foreground: "hsl(var(--popover-foreground) / <alpha-value>)",
-                },
-                primary: {
-                    DEFAULT: "hsl(var(--primary) / <alpha-value>)",
-                    foreground: "hsl(var(--primary-foreground) / <alpha-value>)",
-                },
-                secondary: {
-                    DEFAULT: "hsl(var(--secondary) / <alpha-value>)",
-                    foreground: "hsl(var(--secondary-foreground) / <alpha-value>)",
-                },
-                muted: {
-                    DEFAULT: "hsl(var(--muted) / <alpha-value>)",
-                    foreground: "hsl(var(--muted-foreground) / <alpha-value>)",
-                },
-                accent: {
-                    DEFAULT: "hsl(var(--accent) / <alpha-value>)",
-                    foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
-                },
-                destructive: {
-                    DEFAULT: "hsl(var(--destructive) / <alpha-value>)",
-                    foreground: "hsl(var(--destructive-foreground) / <alpha-value>)",
-                },
-                border: "hsl(var(--border) / <alpha-value>)",
-                input: "hsl(var(--input) / <alpha-value>)",
-                ring: "hsl(var(--ring) / <alpha-value>)",
-
-
+                // Dark theme specific (default)
                 dark: {
                     bg: {
-                        base: '#0b0e14',
+                        base: '#0b0e14',   // Preference for [0]
                         canvas: '#0b0e14',
                     },
                     surface: {
-                        panel: '#1c212b',
+                        panel: '#1c212b',  // Preference for [0]
                         toolbar: '#111318',
                     },
                     text: {
@@ -83,6 +46,14 @@ export default {
                         muted: 'rgba(255,255,255,0.08)',
                     }
                 },
+
+                // Light theme specific (if needed later)
+                light: {
+                    bg: { base: '#f2f2f2' },
+                    surface: { panel: '#ffffff' },
+                    text: { primary: '#0f172a', secondary: '#475569', muted: '#64748b' },
+                    border: { base: '#e2e8f0' }
+                }
             },
             borderRadius: {
                 sm: '6px',

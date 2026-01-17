@@ -16,11 +16,19 @@ const Button = React.forwardRef(
         const baseStyles = "inline-flex items-center justify-center rounded-md text-body font-bold uppercase tracking-wide transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
 
         const variants = {
-            primary: "bg-annotator-primary text-primary-foreground hover:opacity-90 active:scale-95 focus:ring-annotator-primary shadow-sm",
-            // Using semantic tokens for secondary
-            secondary: "border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground active:scale-95 shadow-sm",
-            ghost: "hover:bg-accent hover:text-accent-foreground active:scale-95",
-            destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:scale-95 shadow-sm",
+            primary: "bg-annotator-primary text-white hover:opacity-90 active:scale-95 focus:ring-annotator-primary",
+            // Note: Primary color depends on role, but for now defaulting to annotator primary or we need a prop?
+            // Design system says: "primary": { "fill": "solid", "textColor": "on_primary" }
+            // And "roleAccents". 
+            // I'll default to a generic primary class that maps to the current role context, 
+            // OR I need to handle role-based colors. 
+            // For now, I'll use annotator-primary as default, and we might need to swap this based on context later.
+            // Actually, let's make it configurable or map to a CSS variable if we were advanced. 
+            // Simple approach: Use a specific prop or just default to annotator for now.
+
+            secondary: "border border-dark-border-base bg-transparent text-dark-text-primary hover:bg-dark-border-muted active:scale-95",
+            ghost: "bg-transparent text-dark-text-primary hover:bg-dark-border-muted active:scale-95",
+            destructive: "border border-red-500 text-red-500 hover:bg-red-500/10 active:scale-95",
         };
 
         // Size isn't explicitly defined in Button specs apart from padding

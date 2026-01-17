@@ -1,131 +1,36 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { Agentation } from "agentation";
-import { ThemeProvider } from "./context/ThemeContext";
-import { ThemeToggle } from "./components/ui/ThemeToggle";
-import { getRoleBasedRedirect } from "./utils/roleUtils";
+import { Button } from "./components/ui/Button";
 
-// Pages
-import Register from "./pages/Register/Register";
+// Pages (Placeholder)
 import Login from "./pages/Login/Login";
 import TaskList from "./pages/Annotator/TaskList";
 import Workspace from "./pages/Annotator/Workspace";
 import ReviewQueue from "./pages/Reviewer/ReviewQueue";
 import ReviewWorkspace from "./pages/Reviewer/ReviewWorkspace";
-import ManagerDashboard from "./pages/Manager/ManagerDashboard";
-import ManagerProjects from "./pages/Manager/Projects";
-import ManagerLabels from "./pages/Manager/Labels";
-import ManagerPolicies from "./pages/Manager/Policies";
-import AdminDashboard from "./pages/Admin/AdminDashboard";
-import AdminUsers from "./pages/Admin/Users";
-import AdminLabels from "./pages/Admin/Labels";
-import AdminPolicies from "./pages/Admin/Policies";
-import AdminActivityLogs from "./pages/Admin/ActivityLogs";
-import DevHealthCheck from "./components/DevHealthCheck";
-import Unauthorized from "./pages/Unauthorized";
-import { RoleGuard } from "./components/Common/RoleGuard";
-import { LogoutButton } from "./components/Common/LogoutButton";
-import { ManagerLayout } from "./layouts/ManagerLayout";
-import { AdminLayout } from "./layouts/AdminLayout";
-
-// Helper to get role-based redirect
-function getRoleBasedRedirectWrapper() {
-  const userStr = localStorage.getItem("user");
-  if (!userStr) return "/login";
-
-  try {
-    const user = JSON.parse(userStr);
-    return getRoleBasedRedirect(user.role);
-  } catch {
-    return "/login";
-  }
-}
+import ManagerDashboard from "./pages/Manager/Dashboard";
 
 function App() {
   return (
-    <ThemeProvider>
-      <div className="min-h-screen bg-background text-foreground">
-        <BrowserRouter>
-          {/* Global Theme Toggle - Fixed Position */}
-          <ThemeToggle />
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/login" element={<Login />} />
 
-          <Routes>
-            <Route
-              path="/"
-              element={<Navigate to={getRoleBasedRedirectWrapper()} replace />}
-            />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+        {/* Role: Annotator */}
+        <Route path="/annotator" element={<Navigate to="/annotator/tasks" replace />} />
+        <Route path="/annotator/tasks" element={<TaskList />} />
+        <Route path="/annotator/task/:taskId" element={<Workspace />} />
 
-            {/* Role: Annotator */}
-            <Route
-              path="/annotator"
-              element={<Navigate to="/annotator/tasks" replace />}
-            />
-            <Route path="/annotator/tasks" element={<TaskList />} />
-            <Route path="/annotator/task/:taskId" element={<Workspace />} />
+        {/* Role: Reviewer */}
+        <Route path="/reviewer" element={<Navigate to="/reviewer/queue" replace />} />
+        <Route path="/reviewer/queue" element={<ReviewQueue />} />
+        <Route path="/reviewer/review/:taskId" element={<ReviewWorkspace />} />
 
-            {/* Role: Reviewer */}
-            <Route
-              path="/reviewer"
-              element={<Navigate to="/reviewer/queue" replace />}
-            />
-            <Route path="/reviewer/queue" element={<ReviewQueue />} />
-            <Route
-              path="/reviewer/review/:taskId"
-              element={<ReviewWorkspace />}
-            />
-
-            {/* Role: Manager - Nested routes with persistent sidebar */}
-            <Route
-              path="/manager"
-              element={
-                <RoleGuard allowedRoles={["MANAGER"]}>
-                  <ManagerLayout />
-                </RoleGuard>
-              }
-            >
-              <Route
-                index
-                element={<Navigate to="/manager/dashboard" replace />}
-              />
-              <Route path="dashboard" element={<ManagerDashboard />} />
-              <Route path="projects" element={<ManagerProjects />} />
-              <Route path="labels" element={<ManagerLabels />} />
-              <Route path="policies" element={<ManagerPolicies />} />
-            </Route>
-
-            {/* Role: Admin - Nested routes with persistent sidebar */}
-            <Route
-              path="/admin"
-              element={
-                <RoleGuard allowedRoles={["ADMIN"]}>
-                  <AdminLayout />
-                </RoleGuard>
-              }
-            >
-              <Route
-                index
-                element={<Navigate to="/admin/dashboard" replace />}
-              />
-              <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="users" element={<AdminUsers />} />
-              <Route path="labels" element={<AdminLabels />} />
-              <Route path="policies" element={<AdminPolicies />} />
-              <Route path="logs" element={<AdminActivityLogs />} />
-            </Route>
-
-            {/* Unauthorized */}
-            <Route path="/unauthorized" element={<Unauthorized />} />
-
-            {/* Dev Tools */}
-            <Route path="/dev-check" element={<DevHealthCheck />} />
-          </Routes>
-        </BrowserRouter>
-
-        {/* ✅ CHỈ chạy ở DEV (Vite) */}
-        {/* {import.meta.env.DEV && <Agentation />} */}
-      </div>
-    </ThemeProvider>
+        {/* Role: Manager */}
+        <Route path="/manager" element={<Navigate to="/manager/dashboard" replace />} />
+        <Route path="/manager/dashboard" element={<ManagerDashboard />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

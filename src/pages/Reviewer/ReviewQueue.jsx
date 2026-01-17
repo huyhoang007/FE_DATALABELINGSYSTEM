@@ -19,11 +19,11 @@ export default function ReviewQueue() {
     };
 
     return (
-        <div className="min-h-screen bg-background text-foreground p-6">
-            <div className="flex items-center justify-between mb-8 sticky top-0 z-10 bg-background/95 backdrop-blur py-4 border-b border-border">
+        <div className="min-h-screen bg-dark-bg-base text-dark-text-primary p-6">
+            <div className="flex items-center justify-between mb-8 sticky top-0 z-10 bg-dark-bg-base/95 backdrop-blur py-4 border-b border-dark-border-base">
                 <div>
-                    <h1 className="text-h1 font-extrabold tracking-tight text-foreground">Review Queue</h1>
-                    <p className="text-muted-foreground text-sm mt-1">
+                    <h1 className="text-h1 font-extrabold tracking-tight">Review Queue</h1>
+                    <p className="text-dark-text-secondary text-sm mt-1">
                         <span className="text-annotator-primary font-bold">{reviewTasks.length}</span> tasks pending review.
                     </p>
                 </div>
@@ -38,10 +38,10 @@ export default function ReviewQueue() {
                     { label: "Pending", value: reviewTasks.length, color: "text-blue-400" },
                     { label: "Approved Today", value: 12, color: "text-green-400" },
                     { label: "Rejected Today", value: 3, color: "text-red-400" },
-                    { label: "Total Reviewed", value: 156, color: "text-foreground" },
+                    { label: "Total Reviewed", value: 156, color: "text-dark-text-primary" },
                 ].map((kpi) => (
-                    <div key={kpi.label} className="p-4 rounded-lg bg-card border border-border">
-                        <p className="text-micro font-bold uppercase tracking-wide text-muted-foreground">{kpi.label}</p>
+                    <div key={kpi.label} className="p-4 rounded-lg bg-dark-surface-panel border border-dark-border-base">
+                        <p className="text-micro font-bold uppercase tracking-wide text-dark-text-muted">{kpi.label}</p>
                         <p className={`text-h2 mt-1 ${kpi.color}`}>{kpi.value}</p>
                     </div>
                 ))}
@@ -73,11 +73,11 @@ export default function ReviewQueue() {
                 <TableBody>
                     {reviewTasks.map((task) => (
                         <TableRow key={task.id} onClick={() => handleReview(task)}>
-                            <TableCell><span className="font-mono text-xs text-muted-foreground">{task.id}</span></TableCell>
-                            <TableCell><span className="font-medium text-foreground">{task.projectName}</span></TableCell>
-                            <TableCell><span className="text-xs text-foreground">{task.assignee}</span></TableCell>
+                            <TableCell><span className="font-mono text-xs text-dark-text-secondary">{task.id}</span></TableCell>
+                            <TableCell><span className="font-medium">{task.projectName}</span></TableCell>
+                            <TableCell><span className="text-xs">{task.assignee}</span></TableCell>
                             <TableCell>
-                                <span className="text-muted-foreground text-xs">
+                                <span className="text-dark-text-muted text-xs">
                                     {new Date(task.lastUpdated).toLocaleString()}
                                 </span>
                             </TableCell>
@@ -91,7 +91,7 @@ export default function ReviewQueue() {
                     ))}
                     {reviewTasks.length === 0 && (
                         <TableRow>
-                            <TableCell className="text-center py-12 text-muted-foreground" colSpan={6}>
+                            <TableCell className="text-center py-12 text-dark-text-muted" colSpan={6}>
                                 <span className="material-symbols-outlined text-4xl mb-2 opacity-20 block">check_circle</span>
                                 No tasks pending review. Good job!
                             </TableCell>

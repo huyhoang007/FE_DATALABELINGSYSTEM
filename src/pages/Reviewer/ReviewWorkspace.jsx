@@ -37,60 +37,54 @@ export default function ReviewWorkspace() {
 
     // Simplified Panels since we are reusing concepts from Annotator Workspace but read-only
     const LeftPanel = (
-        <div className="p-4 bg-card h-full">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/reviewer/queue")} leftIcon="arrow_back" className="mb-4 text-muted-foreground hover:text-foreground">
+        <div className="p-4">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/reviewer/queue")} leftIcon="arrow_back" className="mb-4">
                 Back to Queue
             </Button>
-            <div className="bg-muted/10 p-4 rounded-xl border border-border mb-4">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Project</p>
-                <h3 className="text-lg font-bold text-foreground mb-4">{task.projectName}</h3>
+            <div className="bg-dark-bg-canvas p-4 rounded border border-dark-border-base mb-4">
+                <p className="text-micro font-bold uppercase text-dark-text-secondary mb-1">Project</p>
+                <h3 className="text-h3 mb-4">{task.projectName}</h3>
 
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Submitter</p>
+                <p className="text-micro font-bold uppercase text-dark-text-secondary mb-1">Submitter</p>
                 <div className="flex items-center mb-4">
-                    <div className="w-6 h-6 rounded-full bg-annotator-primary text-white flex items-center justify-center text-[10px] font-bold mr-2 ring-2 ring-background">
+                    <div className="w-6 h-6 rounded-full bg-annotator-primary text-white flex items-center justify-center text-[10px] font-bold mr-2">
                         {task.assignee.charAt(0)}
                     </div>
-                    <span className="text-sm font-medium text-foreground">{task.assignee}</span>
+                    <span className="text-body font-medium">{task.assignee}</span>
                 </div>
 
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Time Spent</p>
-                <p className="font-mono text-sm text-muted-foreground">45m 12s</p>
+                <p className="text-micro font-bold uppercase text-dark-text-secondary mb-1">Time Spent</p>
+                <p className="font-mono text-sm text-dark-text-muted">45m 12s</p>
             </div>
         </div>
     );
 
     const CenterPanel = (
-        <div className="flex-1 overflow-hidden relative flex items-center justify-center bg-transparent">
-            <div
-                className="relative bg-black shadow-2xl border border-white/10 ring-1 ring-black/40 w-[800px] h-[600px]"
-            >
-                <div className="absolute inset-0 flex items-center justify-center text-slate-500 select-none">
-                    <div className="text-center opacity-30">
-                        <span className="material-symbols-outlined text-6xl mb-4">image</span>
-                        <p className="text-xs font-mono tracking-wide uppercase">Review Mode</p>
-                    </div>
-                </div>
+        <div className="flex-1 overflow-hidden relative bg-black flex items-center justify-center">
+            <div className="text-center text-dark-text-muted">
+                <span className="material-symbols-outlined text-6xl opacity-20 mb-4">image</span>
+                <p>Review Mode (Read Only)</p>
             </div>
         </div>
     );
 
     const RightPanel = (
-        <div className="flex flex-col h-full bg-card">
+        <div className="flex flex-col h-full bg-dark-surface-panel">
             <div className="flex-1 p-4">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4">Guidelines</h4>
-                <div className="text-sm text-muted-foreground space-y-3 bg-muted/30 p-4 rounded-xl border border-border">
-                    <p className="flex gap-2"><span className="text-annotator-primary">1.</span> Check for tight bounding boxes.</p>
-                    <p className="flex gap-2"><span className="text-annotator-primary">2.</span> Ensure no occlusion is ignored.</p>
-                    <p className="flex gap-2"><span className="text-annotator-primary">3.</span> Verify correct class labels.</p>
+                <h4 className="text-micro font-extrabold uppercase tracking-wide text-dark-text-secondary mb-4">Guidelines</h4>
+                <div className="text-sm text-dark-text-secondary space-y-2">
+                    <p>1. Check for tight bounding boxes.</p>
+                    <p>2. Ensure no occlusion is ignored.</p>
+                    <p>3. Verify correct class labels.</p>
                 </div>
             </div>
 
             {/* Approve / Reject Bar */}
-            <div className="p-6 border-t border-border bg-card space-y-3 z-10">
-                <Button variant="primary" className="w-full bg-green-600 hover:bg-green-500 focus:ring-green-600 h-10 font-bold shadow-lg shadow-green-900/20" leftIcon="check" onClick={handleApprove}>
+            <div className="p-4 border-t border-dark-border-base bg-dark-surface-toolbar space-y-3">
+                <Button variant="primary" className="w-full bg-green-600 hover:bg-green-700 focus:ring-green-600" leftIcon="check" onClick={handleApprove}>
                     Approve (A)
                 </Button>
-                <Button variant="destructive" className="w-full h-10 border-white/10 hover:bg-white/5" leftIcon="close" onClick={() => setIsRejectModalOpen(true)}>
+                <Button variant="destructive" className="w-full" leftIcon="close" onClick={() => setIsRejectModalOpen(true)}>
                     Reject (R)
                 </Button>
             </div>
@@ -123,8 +117,8 @@ export default function ReviewWorkspace() {
                                     key={type}
                                     onClick={() => setRejectErrorType(type.toLowerCase())}
                                     className={cn(
-                                        "px-3 py-1 text-xs rounded border border-border",
-                                        rejectErrorType === type.toLowerCase() ? "bg-red-500/10 text-red-500 border-red-500" : "text-muted-foreground"
+                                        "px-3 py-1 text-xs rounded border border-dark-border-base",
+                                        rejectErrorType === type.toLowerCase() ? "bg-red-500/10 text-red-500 border-red-500" : "text-dark-text-secondary"
                                     )}
                                 >
                                     {type}
@@ -136,7 +130,7 @@ export default function ReviewWorkspace() {
                     <div className="space-y-1">
                         <label className="text-caption font-bold">Comment *</label>
                         <textarea
-                            className="w-full h-24 rounded-md border border-input bg-background p-3 text-sm focus:ring-1 focus:ring-red-500 focus:outline-none placeholder:text-muted-foreground text-foreground"
+                            className="w-full h-24 rounded-md border border-dark-border-base bg-dark-bg-base p-3 text-sm focus:ring-1 focus:ring-red-500 focus:outline-none"
                             placeholder="Describe what needs to be fixed..."
                             value={rejectComment}
                             onChange={(e) => setRejectComment(e.target.value)}

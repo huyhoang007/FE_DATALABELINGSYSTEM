@@ -6,16 +6,16 @@ const Input = React.forwardRef(({ className, type, leftIcon, error, ...props }, 
         <div className="w-full">
             <div className="relative">
                 {leftIcon && (
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-dark-text-muted">
                         <span className="material-symbols-outlined text-[20px]">{leftIcon}</span>
                     </div>
                 )}
                 <input
                     type={type}
                     className={cn(
-                        "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-annotator-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+                        "flex h-10 w-full rounded-md border border-dark-border-base bg-dark-bg-base px-3 py-2 text-body text-dark-text-primary placeholder:text-dark-text-muted focus:outline-none focus:ring-1 focus:ring-annotator-primary disabled:cursor-not-allowed disabled:opacity-50",
                         leftIcon && "pl-10",
-                        error && "border-destructive focus-visible:ring-destructive",
+                        error && "border-red-500 focus:ring-red-500",
                         className
                     )}
                     ref={ref}
