@@ -1,37 +1,51 @@
 import React from 'react';
+import { Box, Typography, Button, Card, CardContent } from '@mui/material';
+import { Lock } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 
-export default function Unauthorized() {
+const Unauthorized: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="max-w-md w-full bg-card border border-border rounded-lg p-8 text-center">
-        <div className="text-6xl mb-4">🔒</div>
+    <Box
+      sx={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        minHeight: '80vh',
+        backgroundColor: '#f5f5f5',
+      }}
+    >
+      <Card sx={{ maxWidth: 400, width: '100%', mx: 2 }}>
+        <CardContent sx={{ p: 4, textAlign: 'center' }}>
+          <Lock sx={{ fontSize: 64, color: 'error.main', mb: 2 }} />
+          
+          <Typography variant="h4" component="h1" gutterBottom color="error">
+            Không có quyền truy cập
+          </Typography>
+          
+          <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+            Bạn không có quyền truy cập vào trang này. Vui lòng liên hệ quản trị viên nếu bạn cho rằng đây là lỗi.
+          </Typography>
 
-        <h1 className="text-3xl font-bold text-red-500 mb-2">
-          Unauthorized Access
-        </h1>
-
-        <p className="text-muted-foreground mb-6">
-          You don't have permission to access this page. Please contact your administrator if you believe this is an error.
-        </p>
-
-        <div className="flex gap-3 justify-center">
-          <button
-            onClick={() => navigate('/')}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-          >
-            Go to Dashboard
-          </button>
-          <button
-            onClick={() => navigate(-1)}
-            className="px-4 py-2 border border-border rounded-lg text-foreground hover:bg-accent transition-colors"
-          >
-            Go Back
-          </button>
-        </div>
-      </div>
-    </div>
+          <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center' }}>
+            <Button
+              variant="contained"
+              onClick={() => navigate('/dashboard')}
+            >
+              Về Dashboard
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={() => navigate(-1)}
+            >
+              Quay lại
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
+    </Box>
   );
-}
+};
+
+export default Unauthorized;

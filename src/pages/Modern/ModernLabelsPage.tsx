@@ -1,230 +1,44 @@
-import React, { useState, useEffect } from 'react';
-import { labelApi } from '../../api/labelApi';
-import { labelRuleApi } from '../../api/labelRuleApi';
-import { useToast } from '../../context/ToastContext';
-
-// Type declaration for toast
-const useTypedToast = () => useToast() as { addToast: (message: string, type?: 'success' | 'error' | 'info') => void };
-
-interface Label {
-  labelId?: number;
-  label_id?: number;
-  labelName?: string;
-  label_name?: string;
-  colorCode?: string;
-  color_code?: string;
-  labelType?: string;
-  description?: string;
-  shortcutKey?: string;
-}
-
-interface LabelSummary {
-  labelId: number;
-  labelName: string;
-  colorCode: string;
-}
-
-interface LabelRule {
-  ruleId?: number;
-  rule_id?: number;
-  name: string;
-  ruleContent?: string;
-  rule_content?: string;
-  labels?: LabelSummary[] | Label[];
-}
+import React, { useState } from 'react';
+import { Label, LabelRule } from '../../types/cvat';
 
 const ModernLabelsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'labels' | 'rules'>('labels');
   const [showCreateLabelModal, setShowCreateLabelModal] = useState(false);
-  const [showEditLabelModal, setShowEditLabelModal] = useState(false);
   const [showCreateRuleModal, setShowCreateRuleModal] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isCreatingRule, setIsCreatingRule] = useState(false);
-  const { addToast } = useTypedToast();
 
-  // Real data from backend
-  const [labels, setLabels] = useState<Label[]>([]);
-  const [labelRules, setLabelRules] = useState<LabelRule[]>([]);
-  const [editingLabel, setEditingLabel] = useState<Label | null>(null);
+  // Mock data theo ERD
+  const labels: Label[] = [
+    { label_id: 1, label_name: 'Person', color_code: '#ef4444' },
+    { label_id: 2, label_name: 'Car', color_code: '#3b82f6' },
+    { label_id: 3, label_name: 'Building', color_code: '#10b981' },
+    { label_id: 4, label_name: 'Tree', color_code: '#f59e0b' },
+    { label_id: 5, label_name: 'Road', color_code: '#8b5cf6' },
+    { label_id: 6, label_name: 'Sky', color_code: '#06b6d4' },
+  ];
 
-  // Form state for new label
-  const [newLabel, setNewLabel] = useState({
-    labelName: '',
-    colorCode: '#3b82f6',
-    labelType: 'OBJECT',
-    description: '',
-    shortcutKey: ''
-  });
-
-  // Form state for editing label
-  const [editLabel, setEditLabel] = useState({
-    labelName: '',
-    colorCode: '#3b82f6',
-    labelType: 'OBJECT',
-    description: '',
-    shortcutKey: ''
-  });
-
-  // Form state for new rule
-  const [newRule, setNewRule] = useState({
-    name: '',
-    ruleContent: ''
-  });
-
-  // Fetch labels and rules on mount
-  useEffect(() => {
-    fetchLabels();
-    fetchLabelRules();
-  }, []);
-
-  const fetchLabels = async () => {
-    setIsLoading(true);
-    try {
-      const data = await labelApi.getActiveLabels(); // Chỉ lấy labels còn active
-      setLabels(data || []);
-    } catch (error) {
-      console.error('Failed to fetch labels:', error);
-    } finally {
-      setIsLoading(false);
+  const labelRules: LabelRule[] = [
+    {
+      rule_id: 1,
+      name: 'Object Detection Rules',
+      rule_content: 'Detect and label all visible objects with bounding boxes. Minimum size: 10x10 pixels.',
+      labels: [labels[0], labels[1], labels[2]]
+    },
+    {
+      rule_id: 2,
+      name: 'Semantic Segmentation Rules',
+      rule_content: 'Segment all pixels belonging to specific categories. Use precise boundaries.',
+      labels: [labels[3], labels[4], labels[5]]
+    },
+    {
+      rule_id: 3,
+      name: 'Quality Control Rules',
+      rule_content: 'All annotations must be reviewed by at least one reviewer before approval.',
+      labels: labels
     }
-  };
-
-  const handleCreateLabel = async () => {
-    if (!newLabel.labelName.trim() || !newLabel.colorCode) {
-      addToast('Tên nhãn và mã màu là bắt buộc', 'error');
-      return;
-    }
-
-    setIsCreating(true);
-    try {
-      await labelApi.createLabel({
-        labelName: newLabel.labelName.trim(),
-        colorCode: newLabel.colorCode,
-        labelType: newLabel.labelType,
-        description: newLabel.description || null,
-        shortcutKey: newLabel.shortcutKey || null
-      });
-      addToast('Tạo nhãn thành công!', 'success');
-      setShowCreateLabelModal(false);
-      setNewLabel({
-        labelName: '',
-        colorCode: '#3b82f6',
-        labelType: 'OBJECT',
-        description: '',
-        shortcutKey: ''
-      });
-      fetchLabels(); // Refresh list
-    } catch (error: any) {
-      addToast(error.message || 'Không thể tạo nhãn', 'error');
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
-  const handleEditClick = (label: Label) => {
-    setEditingLabel(label);
-    setEditLabel({
-      labelName: getLabelName(label),
-      colorCode: getLabelColor(label),
-      labelType: label.labelType || 'OBJECT',
-      description: label.description || '',
-      shortcutKey: label.shortcutKey || ''
-    });
-    setShowEditLabelModal(true);
-  };
-
-  const handleUpdateLabel = async () => {
-    if (!editingLabel || !editLabel.labelName.trim()) {
-      addToast('Tên nhãn là bắt buộc', 'error');
-      return;
-    }
-
-    setIsUpdating(true);
-    try {
-      await labelApi.updateLabel(getLabelId(editingLabel), {
-        labelName: editLabel.labelName.trim(),
-        colorCode: editLabel.colorCode,
-        labelType: editLabel.labelType,
-        description: editLabel.description || null,
-        shortcutKey: editLabel.shortcutKey || null
-      });
-      addToast('Cập nhật nhãn thành công!', 'success');
-      setShowEditLabelModal(false);
-      setEditingLabel(null);
-      fetchLabels(); // Refresh list
-    } catch (error: any) {
-      addToast(error.message || 'Không thể cập nhật nhãn', 'error');
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-  const handleDeleteLabel = async (labelId: number) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa nhãn này?')) {
-      return;
-    }
-
-    setIsDeleting(true);
-    try {
-      await labelApi.deleteLabel(labelId);
-      addToast('Xóa nhãn thành công!', 'success');
-      fetchLabels(); // Refresh list
-    } catch (error: any) {
-      addToast(error.message || 'Không thể xóa nhãn', 'error');
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const fetchLabelRules = async () => {
-    try {
-      const data = await labelRuleApi.getAllRules();
-      setLabelRules(data || []);
-    } catch (error) {
-      console.error('Failed to fetch label rules:', error);
-    }
-  };
-
-  const handleCreateRule = async () => {
-    if (!newRule.name.trim()) {
-      addToast('Tên rule là bắt buộc', 'error');
-      return;
-    }
-
-    setIsCreatingRule(true);
-    try {
-      await labelRuleApi.createRule({
-        name: newRule.name.trim(),
-        ruleContent: newRule.ruleContent || null
-      });
-      addToast('Tạo rule thành công!', 'success');
-      setShowCreateRuleModal(false);
-      setNewRule({
-        name: '',
-        ruleContent: ''
-      });
-      fetchLabelRules(); // Refresh list
-    } catch (error: any) {
-      addToast(error.message || 'Không thể tạo rule', 'error');
-    } finally {
-      setIsCreatingRule(false);
-    }
-  };
-
-  // Helper to get label name/color from backend response
-  const getLabelName = (label: Label) => label.labelName || label.label_name || 'Unknown';
-  const getLabelColor = (label: Label) => label.colorCode || label.color_code || '#3b82f6';
-  const getLabelId = (label: Label) => label.labelId || label.label_id || 0;
-
-  // Helper for rules
-  const getRuleId = (rule: LabelRule) => rule.ruleId || rule.rule_id || 0;
-  const getRuleContent = (rule: LabelRule) => rule.ruleContent || rule.rule_content || '';
+  ];
 
   return (
-    <div style={{
+    <div style={{ 
       padding: '32px',
       minHeight: '100%',
       background: 'transparent'
@@ -383,7 +197,7 @@ const ModernLabelsPage: React.FC = () => {
         }}>
           {labels.map((label) => (
             <div
-              key={getLabelId(label)}
+              key={label.label_id}
               style={{
                 background: 'rgba(30, 41, 59, 0.8)',
                 backdropFilter: 'blur(20px)',
@@ -407,7 +221,7 @@ const ModernLabelsPage: React.FC = () => {
                 <div style={{
                   width: '48px',
                   height: '48px',
-                  backgroundColor: getLabelColor(label),
+                  backgroundColor: label.color_code,
                   borderRadius: '12px',
                   display: 'flex',
                   alignItems: 'center',
@@ -415,7 +229,7 @@ const ModernLabelsPage: React.FC = () => {
                   fontSize: '20px',
                   color: 'white',
                   fontWeight: '600',
-                  boxShadow: `0 8px 20px ${getLabelColor(label)}40`
+                  boxShadow: `0 8px 20px ${label.color_code}40`
                 }}>
                   🏷️
                 </div>
@@ -427,14 +241,14 @@ const ModernLabelsPage: React.FC = () => {
                     color: '#f8fafc',
                     marginBottom: '4px'
                   }}>
-                    {getLabelName(label)}
+                    {label.label_name}
                   </h3>
                   <div style={{
                     fontSize: '12px',
                     color: '#94a3b8',
                     fontFamily: 'monospace'
                   }}>
-                    {getLabelColor(label)}
+                    {label.color_code}
                   </div>
                 </div>
               </div>
@@ -448,58 +262,52 @@ const ModernLabelsPage: React.FC = () => {
               }}>
                 <div style={{
                   padding: '4px 12px',
-                  background: `${getLabelColor(label)}20`,
+                  background: `${label.color_code}20`,
                   borderRadius: '16px',
                   fontSize: '11px',
                   fontWeight: '600',
-                  color: getLabelColor(label)
+                  color: label.color_code
                 }}>
-                  ID: {getLabelId(label)}
+                  ID: {label.label_id}
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <button 
-                    onClick={() => handleEditClick(label)}
-                    disabled={isDeleting}
-                    style={{
-                      padding: '6px 12px',
-                      background: 'rgba(59, 130, 246, 0.2)',
-                      border: '1px solid rgba(59, 130, 246, 0.3)',
-                      borderRadius: '6px',
-                      color: '#60a5fa',
-                      fontSize: '11px',
-                      fontWeight: '500',
-                      cursor: isDeleting ? 'not-allowed' : 'pointer',
-                      transition: 'all 0.2s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isDeleting) e.currentTarget.style.background = 'rgba(59, 130, 246, 0.3)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)';
-                    }}
+                  <button style={{
+                    padding: '6px 12px',
+                    background: 'rgba(59, 130, 246, 0.2)',
+                    border: '1px solid rgba(59, 130, 246, 0.3)',
+                    borderRadius: '6px',
+                    color: '#60a5fa',
+                    fontSize: '11px',
+                    fontWeight: '500',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(59, 130, 246, 0.3)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)';
+                  }}
                   >
                     ✏️ Edit
                   </button>
-                  <button 
-                    onClick={() => handleDeleteLabel(getLabelId(label))}
-                    disabled={isDeleting}
-                    style={{
-                      padding: '6px 12px',
-                      background: 'rgba(239, 68, 68, 0.2)',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                      borderRadius: '6px',
-                      color: '#ef4444',
-                      fontSize: '11px',
-                      fontWeight: '500',
-                      cursor: isDeleting ? 'not-allowed' : 'pointer',
-                      transition: 'all 0.2s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isDeleting) e.currentTarget.style.background = 'rgba(239, 68, 68, 0.3)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)';
-                    }}
+                  <button style={{
+                    padding: '6px 12px',
+                    background: 'rgba(239, 68, 68, 0.2)',
+                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    borderRadius: '6px',
+                    color: '#ef4444',
+                    fontSize: '11px',
+                    fontWeight: '500',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(239, 68, 68, 0.3)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)';
+                  }}
                   >
                     🗑️
                   </button>
@@ -624,16 +432,16 @@ const ModernLabelsPage: React.FC = () => {
                       cursor: 'pointer',
                       transition: 'all 0.2s ease'
                     }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(59, 130, 246, 0.3)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)';
-                      }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'rgba(59, 130, 246, 0.3)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)';
+                    }}
                     >
                       ✏️ Chỉnh sửa rule
                     </button>
-
+                    
                     <button style={{
                       padding: '8px 16px',
                       background: 'rgba(16, 185, 129, 0.2)',
@@ -645,12 +453,12 @@ const ModernLabelsPage: React.FC = () => {
                       cursor: 'pointer',
                       transition: 'all 0.2s ease'
                     }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(16, 185, 129, 0.3)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'rgba(16, 185, 129, 0.2)';
-                      }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'rgba(16, 185, 129, 0.3)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(16, 185, 129, 0.2)';
+                    }}
                     >
                       🏷️ Quản lý labels
                     </button>
@@ -666,12 +474,12 @@ const ModernLabelsPage: React.FC = () => {
                       cursor: 'pointer',
                       transition: 'all 0.2s ease'
                     }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(239, 68, 68, 0.3)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)';
-                      }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'rgba(239, 68, 68, 0.3)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)';
+                    }}
                     >
                       🗑️ Xóa
                     </button>
@@ -716,68 +524,38 @@ const ModernLabelsPage: React.FC = () => {
             }}>
               🏷️ Tạo label mới
             </h2>
-
+            
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Tên nhãn *</label>
+              <input
+                type="text"
+                placeholder="Tên label (vd: Person, Car, Building)"
+                style={{
+                  padding: '12px 16px',
+                  background: 'rgba(15, 23, 42, 0.6)',
+                  border: '1px solid rgba(71, 85, 105, 0.4)',
+                  borderRadius: '8px',
+                  color: '#f8fafc',
+                  fontSize: '14px',
+                  outline: 'none'
+                }}
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <input
-                  type="text"
-                  placeholder="Tên label (vd: Person, Car, Building)"
-                  value={newLabel.labelName}
-                  onChange={(e) => setNewLabel({ ...newLabel, labelName: e.target.value })}
+                  type="color"
+                  defaultValue="#3b82f6"
                   style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
+                    width: '48px',
+                    height: '48px',
+                    border: 'none',
                     borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    boxSizing: 'border-box'
+                    cursor: 'pointer'
                   }}
                 />
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Mã màu *</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <input
-                    type="color"
-                    value={newLabel.colorCode}
-                    onChange={(e) => setNewLabel({ ...newLabel, colorCode: e.target.value })}
-                    style={{
-                      width: '48px',
-                      height: '48px',
-                      border: 'none',
-                      borderRadius: '8px',
-                      cursor: 'pointer'
-                    }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Mã màu (vd: #3b82f6)"
-                    value={newLabel.colorCode}
-                    onChange={(e) => setNewLabel({ ...newLabel, colorCode: e.target.value })}
-                    style={{
-                      flex: 1,
-                      padding: '12px 16px',
-                      background: 'rgba(15, 23, 42, 0.6)',
-                      border: '1px solid rgba(71, 85, 105, 0.4)',
-                      borderRadius: '8px',
-                      color: '#f8fafc',
-                      fontSize: '14px',
-                      outline: 'none'
-                    }}
-                  />
-                </div>
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Loại nhãn *</label>
-                <select
-                  value={newLabel.labelType}
-                  onChange={(e) => setNewLabel({ ...newLabel, labelType: e.target.value })}
+                <input
+                  type="text"
+                  placeholder="Mã màu (vd: #3b82f6)"
                   style={{
-                    width: '100%',
+                    flex: 1,
                     padding: '12px 16px',
                     background: 'rgba(15, 23, 42, 0.6)',
                     border: '1px solid rgba(71, 85, 105, 0.4)',
@@ -786,39 +564,13 @@ const ModernLabelsPage: React.FC = () => {
                     fontSize: '14px',
                     outline: 'none'
                   }}
-                >
-                  <option value="OBJECT">Object Detection</option>
-                  <option value="CLASSIFICATION">Classification</option>
-                  <option value="SEGMENTATION">Segmentation</option>
-                </select>
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Phím tắt (tùy chọn)</label>
-                <input
-                  type="text"
-                  placeholder="VD: P"
-                  value={newLabel.shortcutKey}
-                  onChange={(e) => setNewLabel({ ...newLabel, shortcutKey: e.target.value.slice(0, 1).toUpperCase() })}
-                  maxLength={1}
-                  style={{
-                    width: '80px',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    textAlign: 'center'
-                  }}
                 />
               </div>
             </div>
-
+            
             <div style={{ display: 'flex', gap: '12px' }}>
               <button
                 onClick={() => setShowCreateLabelModal(false)}
-                disabled={isCreating}
                 style={{
                   flex: 1,
                   padding: '12px',
@@ -828,204 +580,26 @@ const ModernLabelsPage: React.FC = () => {
                   color: '#9ca3af',
                   fontSize: '14px',
                   fontWeight: '500',
-                  cursor: isCreating ? 'not-allowed' : 'pointer'
+                  cursor: 'pointer'
                 }}
               >
                 Hủy
               </button>
               <button
-                onClick={handleCreateLabel}
-                disabled={isCreating}
+                onClick={() => setShowCreateLabelModal(false)}
                 style={{
                   flex: 1,
                   padding: '12px',
-                  background: isCreating ? 'rgba(16, 185, 129, 0.5)' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                  background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                   border: 'none',
                   borderRadius: '8px',
                   color: 'white',
                   fontSize: '14px',
                   fontWeight: '600',
-                  cursor: isCreating ? 'not-allowed' : 'pointer',
-                  opacity: isCreating ? 0.7 : 1
+                  cursor: 'pointer'
                 }}
               >
-                {isCreating ? 'Đang tạo...' : 'Tạo label'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Label Modal */}
-      {showEditLabelModal && editingLabel && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0, 0, 0, 0.8)',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000
-        }}>
-          <div style={{
-            background: 'rgba(30, 41, 59, 0.95)',
-            backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(71, 85, 105, 0.3)',
-            borderRadius: '16px',
-            padding: '32px',
-            width: '90%',
-            maxWidth: '500px',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
-          }}>
-            <h2 style={{
-              margin: '0 0 24px 0',
-              fontSize: '24px',
-              fontWeight: '600',
-              color: '#f8fafc'
-            }}>
-              ✏️ Cập nhật label
-            </h2>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Tên nhãn *</label>
-                <input
-                  type="text"
-                  placeholder="Tên label (vd: Person, Car, Building)"
-                  value={editLabel.labelName}
-                  onChange={(e) => setEditLabel({ ...editLabel, labelName: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Mã màu *</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <input
-                    type="color"
-                    value={editLabel.colorCode}
-                    onChange={(e) => setEditLabel({ ...editLabel, colorCode: e.target.value })}
-                    style={{
-                      width: '48px',
-                      height: '48px',
-                      border: 'none',
-                      borderRadius: '8px',
-                      cursor: 'pointer'
-                    }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Mã màu (vd: #3b82f6)"
-                    value={editLabel.colorCode}
-                    onChange={(e) => setEditLabel({ ...editLabel, colorCode: e.target.value })}
-                    style={{
-                      flex: 1,
-                      padding: '12px 16px',
-                      background: 'rgba(15, 23, 42, 0.6)',
-                      border: '1px solid rgba(71, 85, 105, 0.4)',
-                      borderRadius: '8px',
-                      color: '#f8fafc',
-                      fontSize: '14px',
-                      outline: 'none'
-                    }}
-                  />
-                </div>
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Loại nhãn *</label>
-                <select
-                  value={editLabel.labelType}
-                  onChange={(e) => setEditLabel({ ...editLabel, labelType: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none'
-                  }}
-                >
-                  <option value="OBJECT">Object Detection</option>
-                  <option value="CLASSIFICATION">Classification</option>
-                  <option value="SEGMENTATION">Segmentation</option>
-                </select>
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Phím tắt (tùy chọn)</label>
-                <input
-                  type="text"
-                  placeholder="VD: P"
-                  value={editLabel.shortcutKey}
-                  onChange={(e) => setEditLabel({ ...editLabel, shortcutKey: e.target.value.slice(0, 1).toUpperCase() })}
-                  maxLength={1}
-                  style={{
-                    width: '80px',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    textAlign: 'center'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button
-                onClick={() => {
-                  setShowEditLabelModal(false);
-                  setEditingLabel(null);
-                }}
-                disabled={isUpdating}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  background: 'rgba(107, 114, 128, 0.2)',
-                  border: '1px solid rgba(107, 114, 128, 0.3)',
-                  borderRadius: '8px',
-                  color: '#9ca3af',
-                  fontSize: '14px',
-                  fontWeight: '500',
-                  cursor: isUpdating ? 'not-allowed' : 'pointer'
-                }}
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleUpdateLabel}
-                disabled={isUpdating}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  background: isUpdating ? 'rgba(59, 130, 246, 0.5)' : 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                  border: 'none',
-                  borderRadius: '8px',
-                  color: 'white',
-                  fontSize: '14px',
-                  fontWeight: '600',
-                  cursor: isUpdating ? 'not-allowed' : 'pointer',
-                  opacity: isUpdating ? 0.7 : 1
-                }}
-              >
-                {isUpdating ? 'Đang cập nhật...' : 'Cập nhật'}
+                Tạo label
               </button>
             </div>
           </div>
@@ -1065,55 +639,40 @@ const ModernLabelsPage: React.FC = () => {
             }}>
               📋 Tạo label rule mới
             </h2>
-
+            
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Tên rule *</label>
-                <input
-                  type="text"
-                  placeholder="Tên rule (vd: Object Detection Rules)"
-                  value={newRule.name}
-                  onChange={(e) => setNewRule({ ...newRule, name: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Nội dung rule</label>
-                <textarea
-                  placeholder="Nội dung rule (vd: Detect and label all visible objects with bounding boxes...)"
-                  rows={4}
-                  value={newRule.ruleContent}
-                  onChange={(e) => setNewRule({ ...newRule, ruleContent: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    resize: 'vertical',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
+              <input
+                type="text"
+                placeholder="Tên rule (vd: Object Detection Rules)"
+                style={{
+                  padding: '12px 16px',
+                  background: 'rgba(15, 23, 42, 0.6)',
+                  border: '1px solid rgba(71, 85, 105, 0.4)',
+                  borderRadius: '8px',
+                  color: '#f8fafc',
+                  fontSize: '14px',
+                  outline: 'none'
+                }}
+              />
+              <textarea
+                placeholder="Nội dung rule (vd: Detect and label all visible objects with bounding boxes...)"
+                rows={4}
+                style={{
+                  padding: '12px 16px',
+                  background: 'rgba(15, 23, 42, 0.6)',
+                  border: '1px solid rgba(71, 85, 105, 0.4)',
+                  borderRadius: '8px',
+                  color: '#f8fafc',
+                  fontSize: '14px',
+                  outline: 'none',
+                  resize: 'vertical'
+                }}
+              />
             </div>
-
+            
             <div style={{ display: 'flex', gap: '12px' }}>
               <button
                 onClick={() => setShowCreateRuleModal(false)}
-                disabled={isCreatingRule}
                 style={{
                   flex: 1,
                   padding: '12px',
@@ -1123,28 +682,26 @@ const ModernLabelsPage: React.FC = () => {
                   color: '#9ca3af',
                   fontSize: '14px',
                   fontWeight: '500',
-                  cursor: isCreatingRule ? 'not-allowed' : 'pointer'
+                  cursor: 'pointer'
                 }}
               >
                 Hủy
               </button>
               <button
-                onClick={handleCreateRule}
-                disabled={isCreatingRule}
+                onClick={() => setShowCreateRuleModal(false)}
                 style={{
                   flex: 1,
                   padding: '12px',
-                  background: isCreatingRule ? 'rgba(59, 130, 246, 0.5)' : 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                  background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
                   border: 'none',
                   borderRadius: '8px',
                   color: 'white',
                   fontSize: '14px',
                   fontWeight: '600',
-                  cursor: isCreatingRule ? 'not-allowed' : 'pointer',
-                  opacity: isCreatingRule ? 0.7 : 1
+                  cursor: 'pointer'
                 }}
               >
-                {isCreatingRule ? 'Đang tạo...' : 'Tạo rule'}
+                Tạo rule
               </button>
             </div>
           </div>

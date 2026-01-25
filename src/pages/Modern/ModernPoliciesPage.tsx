@@ -1,161 +1,56 @@
-import React, { useState, useEffect } from 'react';
-import { policyApi } from '../../api/policyApi';
-import { useToast } from '../../context/ToastContext';
-
-// Type declaration for toast
-const useTypedToast = () => useToast() as { addToast: (message: string, type?: 'success' | 'error' | 'info') => void };
-
-interface Project {
-  project_id: number;
-  name: string;
-  data_type: string;
-  status: string;
-  manager_id?: number;
-}
-
-interface Policy {
-  policyId?: number;
-  policy_id?: number;
-  errorName?: string;
-  error_name?: string;
-  description?: string;
-  errorLevel?: string;
-  projects?: Project[];
-}
+import React, { useState } from 'react';
+import { Policy, Project, Reviewing } from '../../types/cvat';
 
 const ModernPoliciesPage: React.FC = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [policyToDelete, setPolicyToDelete] = useState<Policy | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const { addToast } = useTypedToast();
 
-  // Real data from backend
-  const [policies, setPolicies] = useState<Policy[]>([]);
-
-  // Form state for new policy
-  const [newPolicy, setNewPolicy] = useState({
-    errorName: '',
-    description: '',
-    errorLevel: 'MEDIUM'
-  });
-
-  // Fetch policies on mount
-  useEffect(() => {
-    fetchPolicies();
-  }, []);
-
-  const fetchPolicies = async () => {
-    setIsLoading(true);
-    try {
-      const response = await policyApi.list() as { data: Policy[], meta: any };
-      // adaptPolicyListResponse returns { data: Policy[], meta: {...} }
-      const policyList = response?.data || [];
-      setPolicies(Array.isArray(policyList) ? policyList : []);
-    } catch (error) {
-      console.error('Failed to fetch policies:', error);
-    } finally {
-      setIsLoading(false);
+  // Mock data theo ERD
+  const policies: Policy[] = [
+    {
+      policy_id: 1,
+      error_name: 'Annotation Quality',
+      description: 'Đảm bảo chất lượng annotation đạt tiêu chuẩn tối thiểu. Bounding box phải chính xác, không bị lệch hoặc thiếu.',
+      projects: [
+        { project_id: 1, name: 'AI Vision Recognition', data_type: 'image', status: 'active', manager_id: 1 },
+        { project_id: 2, name: 'OCR Document Processing', data_type: 'text', status: 'active', manager_id: 1 }
+      ]
+    },
+    {
+      policy_id: 2,
+      error_name: 'Labeling Consistency',
+      description: 'Đảm bảo tính nhất quán trong việc gán nhãn. Cùng một đối tượng phải được gán cùng một loại nhãn.',
+      projects: [
+        { project_id: 1, name: 'AI Vision Recognition', data_type: 'image', status: 'active', manager_id: 1 }
+      ]
+    },
+    {
+      policy_id: 3,
+      error_name: 'Completeness Check',
+      description: 'Kiểm tra tính đầy đủ của annotation. Tất cả đối tượng trong ảnh phải được gán nhãn.',
+      projects: [
+        { project_id: 2, name: 'OCR Document Processing', data_type: 'text', status: 'active', manager_id: 1 }
+      ]
+    },
+    {
+      policy_id: 4,
+      error_name: 'Boundary Precision',
+      description: 'Đảm bảo độ chính xác của ranh giới annotation. Polygon và bounding box phải khớp chính xác với đối tượng.',
+      projects: [
+        { project_id: 1, name: 'AI Vision Recognition', data_type: 'image', status: 'active', manager_id: 1 }
+      ]
+    },
+    {
+      policy_id: 5,
+      error_name: 'Review Standards',
+      description: 'Tiêu chuẩn review và phê duyệt annotation. Mỗi annotation phải được review bởi ít nhất 1 reviewer.',
+      projects: [
+        { project_id: 1, name: 'AI Vision Recognition', data_type: 'image', status: 'active', manager_id: 1 },
+        { project_id: 2, name: 'OCR Document Processing', data_type: 'text', status: 'active', manager_id: 1 }
+      ]
     }
-  };
-
-  const handleCreatePolicy = async () => {
-    if (!newPolicy.errorName.trim()) {
-      addToast('Tên lỗi là bắt buộc', 'error');
-      return;
-    }
-
-    setIsCreating(true);
-    try {
-      await policyApi.create({
-        errorName: newPolicy.errorName.trim(),
-        description: newPolicy.description || null,
-        errorLevel: newPolicy.errorLevel
-      });
-      addToast('Tạo lỗi thành công!', 'success');
-      setShowCreateModal(false);
-      setNewPolicy({
-        errorName: '',
-        description: '',
-        errorLevel: 'MEDIUM'
-      });
-      fetchPolicies(); // Refresh list
-    } catch (error: any) {
-      addToast(error.message || 'Không thể tạo lỗi', 'error');
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
-  const handleEditPolicy = (policy: Policy) => {
-    setSelectedPolicy(policy);
-    setNewPolicy({
-      errorName: getPolicyName(policy),
-      description: policy.description || '',
-      errorLevel: (policy.errorLevel || policy.error_level || 'MEDIUM') as string
-    });
-    setShowEditModal(true);
-  };
-
-  const handleUpdatePolicy = async () => {
-    if (!selectedPolicy || !newPolicy.errorName.trim()) {
-      addToast('Tên lỗi là bắt buộc', 'error');
-      return;
-    }
-
-    setIsCreating(true);
-    try {
-      await policyApi.update(getPolicyId(selectedPolicy), {
-        errorName: newPolicy.errorName.trim(),
-        description: newPolicy.description || null,
-        errorLevel: newPolicy.errorLevel
-      });
-      addToast('Cập nhật lỗi thành công!', 'success');
-      setShowEditModal(false);
-      setSelectedPolicy(null);
-      setNewPolicy({
-        errorName: '',
-        description: '',
-        errorLevel: 'MEDIUM'
-      });
-      fetchPolicies();
-    } catch (error: any) {
-      addToast(error.message || 'Không thể cập nhật lỗi', 'error');
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
-  const handleDeleteClick = (policy: Policy) => {
-    setPolicyToDelete(policy);
-    setShowDeleteConfirm(true);
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!policyToDelete) return;
-
-    setIsDeleting(true);
-    try {
-      await policyApi.delete(getPolicyId(policyToDelete));
-      addToast('Xóa lỗi thành công!', 'success');
-      setShowDeleteConfirm(false);
-      setPolicyToDelete(null);
-      fetchPolicies();
-    } catch (error: any) {
-      addToast(error.message || 'Không thể xóa lỗi', 'error');
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  // Helper functions
-  const getPolicyName = (policy: Policy) => policy.errorName || policy.error_name || 'Unknown';
-  const getPolicyId = (policy: Policy) => policy.policyId || policy.policy_id || 0;
+  ];
 
   const getPolicyIcon = (errorName: string) => {
     if (errorName.includes('Quality')) return '⭐';
@@ -176,7 +71,7 @@ const ModernPoliciesPage: React.FC = () => {
   };
 
   return (
-    <div style={{
+    <div style={{ 
       padding: '32px',
       minHeight: '100%',
       background: 'transparent'
@@ -200,14 +95,14 @@ const ModernPoliciesPage: React.FC = () => {
               color: '#f8fafc',
               marginBottom: '8px'
             }}>
-              🛡️ Quản lý lỗi
+              🛡️ Chính sách chất lượng
             </h1>
             <p style={{
               margin: 0,
               fontSize: '16px',
               color: '#94a3b8'
             }}>
-              Quản lý các loại lỗi và tiêu chuẩn chất lượng cho dự án
+              Quản lý các chính sách và tiêu chuẩn chất lượng cho dự án
             </p>
           </div>
           <button
@@ -237,7 +132,7 @@ const ModernPoliciesPage: React.FC = () => {
             }}
           >
             <span>➕</span>
-            Tạo lỗi mới
+            Tạo chính sách mới
           </button>
         </div>
 
@@ -256,7 +151,7 @@ const ModernPoliciesPage: React.FC = () => {
             <div style={{ fontSize: '24px', fontWeight: '700', color: '#3b82f6', marginBottom: '4px' }}>
               {policies.length}
             </div>
-            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Tổng các lỗi</div>
+            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Tổng chính sách</div>
           </div>
           <div style={{
             padding: '16px',
@@ -271,47 +166,25 @@ const ModernPoliciesPage: React.FC = () => {
           </div>
           <div style={{
             padding: '16px',
-            background: 'rgba(220, 38, 38, 0.1)',
-            borderRadius: '12px',
-            border: '1px solid rgba(220, 38, 38, 0.2)'
-          }}>
-            <div style={{ fontSize: '24px', fontWeight: '700', color: '#dc2626', marginBottom: '4px' }}>
-              {policies.filter(p => (p.errorLevel || p.error_level) === 'CRITICAL').length}
-            </div>
-            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Lỗi cực nghiêm trọng</div>
-          </div>
-          <div style={{
-            padding: '16px',
-            background: 'rgba(239, 68, 68, 0.1)',
-            borderRadius: '12px',
-            border: '1px solid rgba(239, 68, 68, 0.2)'
-          }}>
-            <div style={{ fontSize: '24px', fontWeight: '700', color: '#ef4444', marginBottom: '4px' }}>
-              {policies.filter(p => (p.errorLevel || p.error_level) === 'HIGH').length}
-            </div>
-            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Lỗi cao</div>
-          </div>
-          <div style={{
-            padding: '16px',
             background: 'rgba(245, 158, 11, 0.1)',
             borderRadius: '12px',
             border: '1px solid rgba(245, 158, 11, 0.2)'
           }}>
             <div style={{ fontSize: '24px', fontWeight: '700', color: '#f59e0b', marginBottom: '4px' }}>
-              {policies.filter(p => (p.errorLevel || p.error_level) === 'MEDIUM').length}
+              {policies.filter(p => p.error_name.includes('Quality')).length}
             </div>
-            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Lỗi trung bình</div>
+            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Chính sách chất lượng</div>
           </div>
           <div style={{
             padding: '16px',
-            background: 'rgba(34, 197, 94, 0.1)',
+            background: 'rgba(139, 92, 246, 0.1)',
             borderRadius: '12px',
-            border: '1px solid rgba(34, 197, 94, 0.2)'
+            border: '1px solid rgba(139, 92, 246, 0.2)'
           }}>
-            <div style={{ fontSize: '24px', fontWeight: '700', color: '#22c55e', marginBottom: '4px' }}>
-              {policies.filter(p => (p.errorLevel || p.error_level) === 'LOW').length}
+            <div style={{ fontSize: '24px', fontWeight: '700', color: '#8b5cf6', marginBottom: '4px' }}>
+              {policies.filter(p => p.error_name.includes('Review')).length}
             </div>
-            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Lỗi nhẹ</div>
+            <div style={{ fontSize: '12px', color: '#94a3b8' }}>Chính sách review</div>
           </div>
         </div>
       </div>
@@ -352,15 +225,15 @@ const ModernPoliciesPage: React.FC = () => {
               <div style={{
                 width: '48px',
                 height: '48px',
-                background: `${getPolicyColor(getPolicyName(policy))}20`,
+                background: `${getPolicyColor(policy.error_name)}20`,
                 borderRadius: '12px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: '20px',
-                boxShadow: `0 8px 20px ${getPolicyColor(getPolicyName(policy))}40`
+                boxShadow: `0 8px 20px ${getPolicyColor(policy.error_name)}40`
               }}>
-                {getPolicyIcon(getPolicyName(policy))}
+                {getPolicyIcon(policy.error_name)}
               </div>
               <div style={{ flex: 1 }}>
                 <h3 style={{
@@ -370,18 +243,18 @@ const ModernPoliciesPage: React.FC = () => {
                   color: '#f8fafc',
                   marginBottom: '4px'
                 }}>
-                  {getPolicyName(policy)}
+                  {policy.error_name}
                 </h3>
                 <div style={{
                   padding: '4px 8px',
-                  background: `${getPolicyColor(getPolicyName(policy))}20`,
+                  background: `${getPolicyColor(policy.error_name)}20`,
                   borderRadius: '12px',
                   fontSize: '11px',
-                  color: getPolicyColor(getPolicyName(policy)),
+                  color: getPolicyColor(policy.error_name),
                   fontWeight: '500',
                   display: 'inline-block'
                 }}>
-                  Policy #{getPolicyId(policy)}
+                  Policy #{policy.policy_id}
                 </div>
               </div>
             </div>
@@ -444,10 +317,9 @@ const ModernPoliciesPage: React.FC = () => {
               borderTop: '1px solid rgba(71, 85, 105, 0.3)'
             }}>
               <div style={{ display: 'flex', gap: '8px' }}>
-                <button
+                <button 
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleEditPolicy(policy);
                   }}
                   style={{
                     padding: '6px 12px',
@@ -469,10 +341,9 @@ const ModernPoliciesPage: React.FC = () => {
                 >
                   ✏️ Edit
                 </button>
-                <button
+                <button 
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleDeleteClick(policy);
                   }}
                   style={{
                     padding: '6px 12px',
@@ -540,79 +411,57 @@ const ModernPoliciesPage: React.FC = () => {
               fontWeight: '600',
               color: '#f8fafc'
             }}>
-              🛡️ Tạo lỗi mới
+              🛡️ Tạo chính sách mới
             </h2>
-
+            
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+              <input
+                type="text"
+                placeholder="Tên lỗi (vd: Annotation Quality)"
+                style={{
+                  padding: '12px 16px',
+                  background: 'rgba(15, 23, 42, 0.6)',
+                  border: '1px solid rgba(71, 85, 105, 0.4)',
+                  borderRadius: '8px',
+                  color: '#f8fafc',
+                  fontSize: '14px',
+                  outline: 'none'
+                }}
+              />
+              <textarea
+                placeholder="Mô tả chính sách (vd: Đảm bảo chất lượng annotation đạt tiêu chuẩn tối thiểu...)"
+                rows={4}
+                style={{
+                  padding: '12px 16px',
+                  background: 'rgba(15, 23, 42, 0.6)',
+                  border: '1px solid rgba(71, 85, 105, 0.4)',
+                  borderRadius: '8px',
+                  color: '#f8fafc',
+                  fontSize: '14px',
+                  outline: 'none',
+                  resize: 'vertical'
+                }}
+              />
               <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Tên lỗi *</label>
-                <input
-                  type="text"
-                  placeholder="Tên lỗi (vd: Annotation Quality)"
-                  value={newPolicy.errorName}
-                  onChange={(e) => setNewPolicy({ ...newPolicy, errorName: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Mô tả</label>
-                <textarea
-                  placeholder="Mô tả lỗi (vd: Đảm bảo chất lượng annotation đạt tiêu chuẩn tối thiểu...)"
-                  rows={4}
-                  value={newPolicy.description}
-                  onChange={(e) => setNewPolicy({ ...newPolicy, description: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    resize: 'vertical',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Mức độ lỗi *</label>
-                <select
-                  value={newPolicy.errorLevel}
-                  onChange={(e) => setNewPolicy({ ...newPolicy, errorLevel: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none'
-                  }}
-                >
-                  <option value="LOW">Low - Thấp</option>
-                  <option value="MEDIUM">Medium - Trung bình</option>
-                  <option value="HIGH">High - Cao</option>
-                  <option value="CRITICAL">Critical - Nghiêm trọng</option>
-                </select>
+                <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '8px' }}>
+                  Chọn dự án áp dụng:
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f8fafc', fontSize: '14px' }}>
+                    <input type="checkbox" />
+                    AI Vision Recognition
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f8fafc', fontSize: '14px' }}>
+                    <input type="checkbox" />
+                    OCR Document Processing
+                  </label>
+                </div>
               </div>
             </div>
-
+            
             <div style={{ display: 'flex', gap: '12px' }}>
               <button
                 onClick={() => setShowCreateModal(false)}
-                disabled={isCreating}
                 style={{
                   flex: 1,
                   padding: '12px',
@@ -622,28 +471,26 @@ const ModernPoliciesPage: React.FC = () => {
                   color: '#9ca3af',
                   fontSize: '14px',
                   fontWeight: '500',
-                  cursor: isCreating ? 'not-allowed' : 'pointer'
+                  cursor: 'pointer'
                 }}
               >
                 Hủy
               </button>
               <button
-                onClick={handleCreatePolicy}
-                disabled={isCreating}
+                onClick={() => setShowCreateModal(false)}
                 style={{
                   flex: 1,
                   padding: '12px',
-                  background: isCreating ? 'rgba(59, 130, 246, 0.5)' : 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                  background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
                   border: 'none',
                   borderRadius: '8px',
                   color: 'white',
                   fontSize: '14px',
                   fontWeight: '600',
-                  cursor: isCreating ? 'not-allowed' : 'pointer',
-                  opacity: isCreating ? 0.7 : 1
+                  cursor: 'pointer'
                 }}
               >
-                {isCreating ? 'Đang tạo...' : 'Tạo lỗi'}
+                Tạo chính sách
               </button>
             </div>
           </div>
@@ -682,14 +529,14 @@ const ModernPoliciesPage: React.FC = () => {
                 <div style={{
                   width: '48px',
                   height: '48px',
-                  background: `${getPolicyColor(getPolicyName(selectedPolicy))}20`,
+                  background: `${getPolicyColor(selectedPolicy.error_name)}20`,
                   borderRadius: '12px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '20px'
                 }}>
-                  {getPolicyIcon(getPolicyName(selectedPolicy))}
+                  {getPolicyIcon(selectedPolicy.error_name)}
                 </div>
                 <div>
                   <h2 style={{
@@ -698,19 +545,19 @@ const ModernPoliciesPage: React.FC = () => {
                     fontWeight: '600',
                     color: '#f8fafc'
                   }}>
-                    {getPolicyName(selectedPolicy)}
+                    {selectedPolicy.error_name}
                   </h2>
                   <div style={{
                     padding: '4px 8px',
-                    background: `${getPolicyColor(getPolicyName(selectedPolicy))}20`,
+                    background: `${getPolicyColor(selectedPolicy.error_name)}20`,
                     borderRadius: '12px',
                     fontSize: '11px',
-                    color: getPolicyColor(getPolicyName(selectedPolicy)),
+                    color: getPolicyColor(selectedPolicy.error_name),
                     fontWeight: '500',
                     display: 'inline-block',
                     marginTop: '4px'
                   }}>
-                    Policy #{getPolicyId(selectedPolicy)}
+                    Policy #{selectedPolicy.policy_id}
                   </div>
                 </div>
               </div>
@@ -732,9 +579,9 @@ const ModernPoliciesPage: React.FC = () => {
                 ✕
               </button>
             </div>
-
+            
             <div style={{ marginBottom: '24px' }}>
-              <h3 style={{ color: '#f8fafc', marginBottom: '12px' }}>Mô tả lỗi</h3>
+              <h3 style={{ color: '#f8fafc', marginBottom: '12px' }}>Mô tả chính sách</h3>
               <p style={{
                 margin: 0,
                 fontSize: '14px',
@@ -787,7 +634,7 @@ const ModernPoliciesPage: React.FC = () => {
                 ))}
               </div>
             </div>
-
+            
             <div style={{ display: 'flex', gap: '12px' }}>
               <button
                 onClick={() => setShowDetailModal(false)}
@@ -806,10 +653,6 @@ const ModernPoliciesPage: React.FC = () => {
                 Đóng
               </button>
               <button
-                onClick={() => {
-                  setShowDetailModal(false);
-                  handleEditPolicy(selectedPolicy);
-                }}
                 style={{
                   flex: 1,
                   padding: '12px',
@@ -822,258 +665,7 @@ const ModernPoliciesPage: React.FC = () => {
                   cursor: 'pointer'
                 }}
               >
-                Chỉnh sửa
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Policy Modal */}
-      {showEditModal && selectedPolicy && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0, 0, 0, 0.8)',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000
-        }}>
-          <div style={{
-            background: 'rgba(30, 41, 59, 0.95)',
-            backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(71, 85, 105, 0.4)',
-            borderRadius: '16px',
-            padding: '32px',
-            width: '90%',
-            maxWidth: '600px',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
-          }}>
-            <h2 style={{
-              margin: '0 0 24px 0',
-              fontSize: '24px',
-              fontWeight: '600',
-              color: '#f8fafc'
-            }}>
-              ✏️ Chỉnh sửa lỗi
-            </h2>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Tên lỗi *</label>
-                <input
-                  type="text"
-                  placeholder="Tên lỗi (vd: Annotation Quality)"
-                  value={newPolicy.errorName}
-                  onChange={(e) => setNewPolicy({ ...newPolicy, errorName: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Mô tả</label>
-                <textarea
-                  placeholder="Mô tả lỗi (vd: Đảm bảo chất lượng annotation đạt tiêu chuẩn tối thiểu...)"
-                  rows={4}
-                  value={newPolicy.description}
-                  onChange={(e) => setNewPolicy({ ...newPolicy, description: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    resize: 'vertical',
-                    fontFamily: 'inherit',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px', display: 'block' }}>Mức độ *</label>
-                <select
-                  value={newPolicy.errorLevel}
-                  onChange={(e) => setNewPolicy({ ...newPolicy, errorLevel: e.target.value })}
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(71, 85, 105, 0.4)',
-                    borderRadius: '8px',
-                    color: '#f8fafc',
-                    fontSize: '14px',
-                    outline: 'none',
-                    cursor: 'pointer',
-                    boxSizing: 'border-box'
-                  }}
-                >
-                  <option value="CRITICAL">Cực nghiêm trọng</option>
-                  <option value="HIGH">Cao</option>
-                  <option value="MEDIUM">Trung bình</option>
-                  <option value="LOW">Nhẹ</option>
-                </select>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button
-                onClick={() => {
-                  setShowEditModal(false);
-                  setSelectedPolicy(null);
-                  setNewPolicy({ errorName: '', description: '', errorLevel: 'MEDIUM' });
-                }}
-                disabled={isCreating}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  background: 'rgba(107, 114, 128, 0.2)',
-                  border: '1px solid rgba(107, 114, 128, 0.3)',
-                  borderRadius: '8px',
-                  color: '#9ca3af',
-                  fontSize: '14px',
-                  fontWeight: '500',
-                  cursor: isCreating ? 'not-allowed' : 'pointer',
-                  opacity: isCreating ? 0.5 : 1
-                }}
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleUpdatePolicy}
-                disabled={isCreating}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  background: isCreating ? 'rgba(59, 130, 246, 0.5)' : 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                  border: 'none',
-                  borderRadius: '8px',
-                  color: 'white',
-                  fontSize: '14px',
-                  fontWeight: '600',
-                  cursor: isCreating ? 'not-allowed' : 'pointer',
-                  opacity: isCreating ? 0.7 : 1
-                }}
-              >
-                {isCreating ? 'Đang lưu...' : 'Lưu thay đổi'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {showDeleteConfirm && policyToDelete && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0, 0, 0, 0.8)',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000
-        }}>
-          <div style={{
-            background: 'rgba(30, 41, 59, 0.95)',
-            backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(71, 85, 105, 0.4)',
-            borderRadius: '16px',
-            padding: '32px',
-            width: '90%',
-            maxWidth: '500px',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
-          }}>
-            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-              <div style={{
-                width: '64px',
-                height: '64px',
-                background: 'rgba(239, 68, 68, 0.2)',
-                borderRadius: '50%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 16px',
-                fontSize: '32px'
-              }}>
-                ⚠️
-              </div>
-              <h2 style={{
-                margin: '0 0 8px 0',
-                fontSize: '24px',
-                fontWeight: '600',
-                color: '#f8fafc'
-              }}>
-                Xác nhận xóa
-              </h2>
-              <p style={{
-                margin: 0,
-                fontSize: '14px',
-                color: '#94a3b8',
-                lineHeight: '1.6'
-              }}>
-                Bạn có chắc chắn muốn xóa lỗi <strong style={{ color: '#f8fafc' }}>{getPolicyName(policyToDelete)}</strong>? Hành động này không thể hoàn tác.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button
-                onClick={() => {
-                  setShowDeleteConfirm(false);
-                  setPolicyToDelete(null);
-                }}
-                disabled={isDeleting}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  background: 'rgba(107, 114, 128, 0.2)',
-                  border: '1px solid rgba(107, 114, 128, 0.3)',
-                  borderRadius: '8px',
-                  color: '#9ca3af',
-                  fontSize: '14px',
-                  fontWeight: '500',
-                  cursor: isDeleting ? 'not-allowed' : 'pointer',
-                  opacity: isDeleting ? 0.5 : 1
-                }}
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleDeleteConfirm}
-                disabled={isDeleting}
-                style={{
-                  flex: 1,
-                  padding: '12px',
-                  background: isDeleting ? 'rgba(239, 68, 68, 0.5)' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-                  border: 'none',
-                  borderRadius: '8px',
-                  color: 'white',
-                  fontSize: '14px',
-                  fontWeight: '600',
-                  cursor: isDeleting ? 'not-allowed' : 'pointer',
-                  opacity: isDeleting ? 0.7 : 1
-                }}
-              >
-                {isDeleting ? 'Đang xóa...' : 'Xóa'}
+                Chỉnh sửa chính sách
               </button>
             </div>
           </div>
