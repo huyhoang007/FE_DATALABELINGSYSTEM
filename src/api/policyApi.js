@@ -1,91 +1,151 @@
 /**
- * Policy API Module
- * BE1 Endpoint: /api/policies (PolicyController)
- * Allowed roles: MANAGER, REVIEWER (for read)
+ * Mock API for Policy Management
+ * Persists data to localStorage to simulate a database.
  */
 
-import apiClient from "./apiClient";
-import { adaptPolicyListResponse, toCreatePolicyRequest } from "./adapters";
+const STORAGE_KEY = "mock_policies";
+
+// Initial Seed Data
+const SEED_DATA = [
+    {
+        policyId: "POL-1700000001",
+        errorName: "Bounding Box Too Loose",
+        description: "The bounding box must be tight around the object, with no more than 5% padding.",
+        errorLevel: "HIGH",
+        status: "ACTIVE",
+        createdAt: "2023-10-01T10:00:00.000Z",
+        updatedAt: "2023-10-05T14:30:00.000Z"
+    },
+    {
+        policyId: "POL-1700000002",
+        errorName: "Wrong Class Label",
+        description: "Object is labeled with an incorrect class (e.g., Car labeled as Truck).",
+        errorLevel: "HIGH",
+        status: "ACTIVE",
+        createdAt: "2023-10-02T09:15:00.000Z",
+        updatedAt: "2023-10-02T09:15:00.000Z"
+    },
+    {
+        policyId: "POL-1700000003",
+        errorName: "Occluded Object Missing",
+        description: "If an object is more than 50% visible, it must be labeled.",
+        errorLevel: "MEDIUM",
+        status: "INACTIVE",
+        createdAt: "2023-10-03T11:20:00.000Z",
+        updatedAt: "2023-10-10T16:45:00.000Z"
+    },
+    {
+        policyId: "POL-1700000004",
+        errorName: "Tiny Object Ignored",
+        description: "Objects smaller than 15x15 pixels can be ignored.",
+        errorLevel: "LOW",
+        status: "ACTIVE",
+        createdAt: "2023-10-04T08:00:00.000Z",
+        updatedAt: "2023-10-04T08:00:00.000Z"
+    }
+];
+
+// Helper to get data
+const getPolicies = () => {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_DATA));
+        return SEED_DATA;
+    }
+    return JSON.parse(stored);
+};
+
+// Helper to save data
+const savePolicies = (policies) => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(policies));
+};
 
 export const policyApi = {
     /**
-     * List policies with pagination
-     * BE1 returns Spring Page<PolicyResponse>
-     * @param {Object} params - { page, size }
-     * @returns {Promise<Object>} { data: Policy[], meta: { page, limit, total, totalPages } }
+     * List policies with mock filtering/sorting
+     * // TODO_BACKEND: GET /api/v1/policies?page=&limit=&q=&status=
      */
-    list: async ({ page = 0, size = 20 } = {}) => {
-        const response = await apiClient.get(`/api/policies?page=${page}&size=${size}`);
-        return adaptPolicyListResponse(response);
-    },
+    list: async ({ q = "", status = "ALL" } = {}) => {
+        // Simulate network delay
+        await new Promise(resolve => setTimeout(resolve, 600));
 
-    /**
-     * Get policy by ID
-     * @param {number} policyId
-     * @returns {Promise<Object>} PolicyResponse
-     */
-    getById: async (policyId) => {
-        return await apiClient.get(`/api/policies/${policyId}`);
+        let data = getPolicies();
+
+        // Filter by Status
+        if (status !== "ALL") {
+            data = data.filter(p => p.status === status);
+        }
+
+        // Filter by Search (Name)
+        if (q) {
+            const lowerQ = q.toLowerCase();
+            data = data.filter(p => p.errorName.toLowerCase().includes(lowerQ));
+        }
+
+        // Sort by updatedAt desc
+        data.sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt));
+
+        return {
+            data,
+            meta: {
+                page: 1,
+                limit: 100, // Mock no pagination for now
+                total: data.length,
+                totalPages: 1
+            }
+        };
     },
 
     /**
      * Create new policy
-     * BE1 expects: { errorName, description, errorLevel }
-     * @param {Object} payload - { errorName, description, errorLevel }
-     * @returns {Promise<Object>} PolicyResponse
+     * // TODO_BACKEND: POST /api/v1/policies
      */
     create: async (payload) => {
-        const dto = toCreatePolicyRequest(payload);
-        return await apiClient.post("/api/policies", dto);
+        await new Promise(resolve => setTimeout(resolve, 800));
+
+        const policies = getPolicies();
+        const newPolicy = {
+            policyId: `POL-${Date.now()}`,
+            ...payload,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
+
+        policies.push(newPolicy);
+        savePolicies(policies);
+
+        return newPolicy;
     },
 
     /**
      * Update existing policy
-     * @param {number} policyId
-     * @param {Object} payload - { errorName, description, errorLevel }
-     * @returns {Promise<Object>} PolicyResponse
+     * // TODO_BACKEND: PUT /api/v1/policies/:policyId
      */
     update: async (policyId, payload) => {
-        const dto = toCreatePolicyRequest(payload);
-        return await apiClient.put(`/api/policies/${policyId}`, dto);
+        await new Promise(resolve => setTimeout(resolve, 800));
+
+        const policies = getPolicies();
+        const index = policies.findIndex(p => p.policyId === policyId);
+
+        if (index === -1) throw new Error("Policy not found");
+
+        const updatedPolicy = {
+            ...policies[index],
+            ...payload,
+            updatedAt: new Date().toISOString()
+        };
+
+        policies[index] = updatedPolicy;
+        savePolicies(policies);
+
+        return updatedPolicy;
     },
 
     /**
-     * Delete policy
-     * @param {number} policyId
-     * @returns {Promise<string>} Success message
+     * Set status (special patch)
+     * // TODO_BACKEND: PATCH /api/v1/policies/:policyId/status
      */
-    delete: async (policyId) => {
-        return await apiClient.delete(`/api/policies/${policyId}`);
-    },
-
-    /**
-     * Assign policy to project
-     * @param {number} projectId
-     * @param {number} policyId
-     * @returns {Promise<string>} Success message
-     */
-    assignToProject: async (projectId, policyId) => {
-        return await apiClient.post(`/api/policies/assign?projectId=${projectId}&policyId=${policyId}`);
-    },
-
-    /**
-     * Get policies by project
-     * @param {number} projectId
-     * @returns {Promise<Array>} PolicyResponse[]
-     */
-    getByProject: async (projectId) => {
-        return await apiClient.get(`/api/policies/project/${projectId}`);
-    },
-
-    /**
-     * Get policies by error level
-     * @param {string} errorLevel - LOW, MEDIUM, HIGH, CRITICAL
-     * @param {Object} params - { page, size }
-     * @returns {Promise<Object>} { data, meta }
-     */
-    getByErrorLevel: async (errorLevel, { page = 0, size = 20 } = {}) => {
-        const response = await apiClient.get(`/api/policies/error-level/${errorLevel}?page=${page}&size=${size}`);
-        return adaptPolicyListResponse(response);
-    },
+    setStatus: async (policyId, status) => {
+        return policyApi.update(policyId, { status });
+    }
 };

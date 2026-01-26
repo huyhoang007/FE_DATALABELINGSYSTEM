@@ -6,16 +6,134 @@
 @tailwind utilities;
 
 @layer base {
+
+  /* 
+  Token-based Theme System 
+  Using HSL values for Tailwind opacity support 
+  */
+  :root {
+    /* LIGHT MODE - Bright & High Contrast */
+
+    /* Background: Pure White #ffffff */
+    --background: 0 0% 100%;
+
+    /* Foreground: Gray-900 #111827 (High contrast) */
+    --foreground: 220 13% 11%;
+
+    /* Card: Pure White #ffffff */
+    --card: 0 0% 100%;
+    --card-foreground: 220 13% 11%;
+
+    /* Popover: Pure White */
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 13% 11%;
+
+    /* Primary: Gray-900 #111827 */
+    --primary: 220 13% 11%;
+    --primary-foreground: 0 0% 98%;
+
+    /* Secondary: Gray-100 #f3f4f6 */
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 220 13% 11%;
+
+    /* Muted: Gray-100 #f3f4f6 (Backgrounds) */
+    --muted: 220 14% 96%;
+    /* Muted Text: Gray-500 #6b7280 (Readable) */
+    --muted-foreground: 220 9% 46%;
+
+    /* Accent: Gray-100 #f3f4f6 (Hover states) */
+    --accent: 220 14% 96%;
+    --accent-foreground: 220 13% 11%;
+
+    /* Destructive: Red-500 */
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+
+    /* Border: Gray-200 #e5e7eb (Visible but subtle) */
+    --border: 220 13% 91%;
+    /* Input: Gray-200 #e5e7eb */
+    --input: 220 13% 91%;
+    /* Ring: Gray-950 #030712 */
+    --ring: 220 13% 11%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* DARK MODE - Matching existing #0b0e14 setup */
+    /* #0b0e14 -> hsl(220, 33%, 6%) approx */
+    --background: 220 33% 6.1%;
+    /* #0b0e14 (Original Dark BG) */
+    --foreground: 210 40% 98%;
+    /* #f8fafc */
+
+    /* #1c212b -> hsl(220, 21%, 14%) approx */
+    --card: 220 21% 14%;
+    /* #1c212b (Original surface panel) */
+    --card-foreground: 210 40% 98%;
+
+    --popover: 220 21% 14%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    /* #111318 for muted areas or toolbar */
+    --muted: 217 32% 12%;
+    /* Near #1c212b/toolbar */
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    /* #2d3544 -> hsl(219, 20%, 22%) */
+    --border: 219 20% 22%;
+    /* #2d3544 */
+    --input: 219 20% 22%;
+    --ring: 212.7 26.8% 83.9%;
+  }
+
   body {
-    @apply font-sans antialiased bg-[#0b0e14] text-dark-text-primary;
+    @apply font-sans antialiased text-foreground bg-background;
   }
 }
 
 /* Material Symbols Rules */
 .material-symbols-outlined {
   font-variation-settings:
-  'FILL' 0,
-  'wght' 400,
-  'GRAD' 0,
-  'opsz' 20;
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 20;
+}
+
+/* Global Professional Polish */
+::selection {
+  background-color: rgba(59, 130, 246, 0.3);
+  color: #ffffff;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0e14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2d3544;
+  border-radius: 5px;
+  border: 2px solid #0b0e14;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }

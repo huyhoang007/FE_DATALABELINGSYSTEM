@@ -11,8 +11,8 @@ export function Sidebar({ role = "manager" }) {
     ];
 
     return (
-        <aside className="w-64 border-r border-dark-border-base bg-dark-bg-base flex flex-col h-screen fixed left-0 top-0">
-            <div className="h-14 flex items-center px-4 border-b border-dark-border-base">
+        <aside className="w-64 border-r border-border bg-card text-card-foreground flex flex-col h-screen fixed left-0 top-0">
+            <div className="h-14 flex items-center px-4 border-b border-border">
                 <span className="font-bold text-lg tracking-tight">DataLabel<span className="text-manager-primary">Core</span></span>
             </div>
 
@@ -25,7 +25,7 @@ export function Sidebar({ role = "manager" }) {
                             "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors duration-150",
                             isActive
                                 ? "bg-manager-primary/10 text-manager-primary"
-                                : "text-dark-text-secondary hover:bg-dark-surface-panel hover:text-dark-text-primary"
+                                : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                         )}
                     >
                         <span className="material-symbols-outlined mr-3 text-[20px]">{link.icon}</span>
@@ -34,14 +34,14 @@ export function Sidebar({ role = "manager" }) {
                 ))}
             </nav>
 
-            <div className="p-4 border-t border-dark-border-base">
+            <div className="p-4 border-t border-border">
                 <div className="flex items-center">
-                    <div className="w-8 h-8 rounded-full bg-dark-surface-panel flex items-center justify-center text-xs font-bold">
+                    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground">
                         MG
                     </div>
                     <div className="ml-3">
-                        <p className="text-sm font-medium">Manager</p>
-                        <p className="text-xs text-dark-text-muted">Logout</p>
+                        <p className="text-sm font-medium text-foreground">Manager</p>
+                        <p className="text-xs text-muted-foreground">Logout</p>
                     </div>
                 </div>
             </div>

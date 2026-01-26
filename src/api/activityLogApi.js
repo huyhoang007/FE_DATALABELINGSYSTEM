@@ -1,57 +1,92 @@
 /**
- * Activity Log API Module
- * Matches backend ActivityLogController
+ * Mock API for Activity Logs
+ * Persists data to localStorage to simulate a database.
  */
 
-import apiClient from "./apiClient";
+const STORAGE_KEY = "mock_activity_logs";
+
+// Initial Seed Data
+const SEED_LOGS = Array.from({ length: 25 }).map((_, i) => {
+    const actions = ["CREATE_PROJECT", "SUBMIT_TASK", "REJECT_TASK", "APPROVE_TASK", "CREATE_USER", "LOGIN"];
+    const roles = ["manager", "annotator", "reviewer", "admin"];
+    const actors = ["Alice Manager", "Bob Annotator", "Charlie Reviewer", "Dave Admin"];
+
+    const action = actions[i % actions.length];
+    const role = roles[i % roles.length];
+    const actor = actors[i % actors.length];
+
+    return {
+        logId: `LOG-${1700000000 + i}`,
+        actorId: `USER-${100 + i}`,
+        actorName: actor,
+        actorRole: role,
+        action: action,
+        targetType: action.includes("TASK") ? "Task" : action.includes("PROJECT") ? "Project" : "User",
+        targetId: action.includes("TASK") ? `TASK-00${i}` : action.includes("PROJECT") ? `PROJ-A` : `USER-${200 + i}`,
+        message: `${actor} performed ${action} on ${action.includes("TASK") ? `TASK-00${i}` : "System"}`,
+        createdAt: new Date(Date.now() - i * 3600000).toISOString() // Spread over time
+    };
+});
+
+// Helper to get data
+const getLogs = () => {
+    try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (!stored) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_LOGS));
+            return SEED_LOGS;
+        }
+        return JSON.parse(stored);
+    } catch (error) {
+        console.error("Failed to parse mock logs", error);
+        return SEED_LOGS;
+    }
+};
 
 export const activityLogApi = {
     /**
-     * Get all activity logs with pagination (ADMIN only)
-     * @param {Object} params - { page, size }
-     * @returns {Promise<Object>} Page<ActivityLogResponse>
+     * List activity logs with filtering and pagination
+     * // TODO_BACKEND: GET /api/v1/activity-logs?page=&limit=&q=&action=&actorId=
+     * // Error shape: { code: string, message: string, details?: object }
      */
-    getAllLogs: async ({ page = 0, size = 20 } = {}) => {
-        return await apiClient.get(`/api/activity-logs?page=${page}&size=${size}`);
-    },
+    list: async ({ page = 1, limit = 10, q = "", action = "ALL" } = {}) => {
+        // Simulate network delay
+        await new Promise(resolve => setTimeout(resolve, 600));
 
-    /**
-     * Get logs by user ID (ADMIN only)
-     * @param {number} userId
-     * @param {Object} params - { page, size }
-     * @returns {Promise<Object>} Page<ActivityLogResponse>
-     */
-    getLogsByUser: async (userId, { page = 0, size = 20 } = {}) => {
-        return await apiClient.get(`/api/activity-logs/user/${userId}?page=${page}&size=${size}`);
-    },
+        let data = getLogs();
 
-    /**
-     * Get logs by action type (ADMIN only)
-     * @param {string} action - Action type
-     * @param {Object} params - { page, size }
-     * @returns {Promise<Object>} Page<ActivityLogResponse>
-     */
-    getLogsByAction: async (action, { page = 0, size = 20 } = {}) => {
-        return await apiClient.get(`/api/activity-logs/action/${action}?page=${page}&size=${size}`);
-    },
+        // 1. Filter Logic
+        if (action !== "ALL") {
+            data = data.filter(log => log.action === action);
+        }
 
-    /**
-     * Get logs by target (ADMIN only)
-     * @param {string} target - Target type
-     * @param {Object} params - { page, size }
-     * @returns {Promise<Object>} Page<ActivityLogResponse>
-     */
-    getLogsByTarget: async (target, { page = 0, size = 20 } = {}) => {
-        return await apiClient.get(`/api/activity-logs/target/${target}?page=${page}&size=${size}`);
-    },
+        if (q) {
+            const lowerQ = q.toLowerCase();
+            data = data.filter(log =>
+                log.actorName.toLowerCase().includes(lowerQ) ||
+                log.message.toLowerCase().includes(lowerQ) ||
+                (log.targetId && log.targetId.toLowerCase().includes(lowerQ))
+            );
+        }
 
-    /**
-     * Get logs by date range (ADMIN only)
-     * @param {string} startDate - ISO datetime
-     * @param {string} endDate - ISO datetime
-     * @returns {Promise<Array>} ActivityLogResponse[]
-     */
-    getLogsByDateRange: async (startDate, endDate) => {
-        return await apiClient.get(`/api/activity-logs/date-range?startDate=${startDate}&endDate=${endDate}`);
-    },
+        // 2. Sort by createdAt desc
+        data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        // 3. Pagination Logic
+        const total = data.length;
+        const totalPages = Math.ceil(total / limit);
+        const startIndex = (page - 1) * limit;
+        const paginatedData = data.slice(startIndex, startIndex + Number(limit));
+
+        // Standard Response Envelope
+        return {
+            data: paginatedData,
+            meta: {
+                page: Number(page),
+                limit: Number(limit),
+                total,
+                totalPages
+            }
+        };
+    }
 };
